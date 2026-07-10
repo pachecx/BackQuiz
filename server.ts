@@ -1,6 +1,7 @@
 import cors from "cors";
 import express from "express";
-import quizData from "../src/mock/Quiz";
+import { getThemeQuestions, getThemeSummaries, submitQuiz } from "./services/quizService";
+import { SubmitQuizPayload } from "./type/types";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 8080;
@@ -13,90 +14,35 @@ app.get("/health", (_req, res) => {
 });
 
 app.get("/api/themes", (_req, res) => {
-  const themes = quizData.map((theme) => ({
-    id: theme.id,
-    title: theme.title,
-    description: theme.description,
-    icon: theme.icon,
-    questionCount: theme.questions.length,
-  }));
-
-  res.json(themes);
+  res.json(getThemeSummaries());
 });
 
 app.get("/api/themes/:id/questions", (req, res) => {
-  const selectedTheme = quizData.find((theme) => theme.id === req.params.id);
+  const selectedTheme = getThemeQuestions(req.params.id);
 
   if (!selectedTheme) {
     res.status(404).json({ message: "Tema nao encontrado" });
     return;
   }
 
-  res.json({
-    id: selectedTheme.id,
-    title: selectedTheme.title,
-    description: selectedTheme.description,
-    icon: selectedTheme.icon,
-    questions: selectedTheme.questions.map((question) => ({
-      id: question.id,
-      question: question.question,
-      options: question.options,
-    })),
-  });
+  res.json(selectedTheme);
 });
 
 app.post("/api/quiz/submit", (req, res) => {
-  const { quizId, answers, questionIds } = req.body as {
-    quizId?: string;
-    answers?: Record<string, string>;
-    questionIds?: string[];
-  };
+  const payload = req.body as SubmitQuizPayload;
+  const result = submitQuiz(payload);
 
-  if (!quizId || !answers || typeof answers !== "object") {
+  if (result.status === "invalid") {
     res.status(400).json({ message: "Payload invalido" });
     return;
   }
 
-  const selectedTheme = quizData.find((theme) => theme.id === quizId);
-
-  if (!selectedTheme) {
+  if (result.status === "not-found") {
     res.status(404).json({ message: "Tema nao encontrado" });
     return;
   }
 
-  const selectedQuestions = (questionIds && questionIds.length > 0
-    ? questionIds
-        .map((questionId) =>
-          selectedTheme.questions.find((question) => question.id === questionId),
-        )
-        .filter((question) => question !== undefined)
-    : selectedTheme.questions) as typeof selectedTheme.questions;
-
-  const results = selectedQuestions.map((question) => {
-    const userAnswer = answers[question.id] || "Nao respondida";
-    const isCorrect = userAnswer === question.correctAnswer;
-
-    return {
-      questionId: question.id,
-      question: question.question,
-      userAnswer,
-      correctAnswer: question.correctAnswer,
-      isCorrect,
-    };
-  });
-
-  const score = results.filter((result) => result.isCorrect).length;
-  const totalQuestions = selectedQuestions.length;
-  const percentage = totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
-
-  res.json({
-    quizId: selectedTheme.id,
-    quizTitle: selectedTheme.title,
-    totalQuestions,
-    score,
-    percentage,
-    results,
-  });
+  res.json(result.data);
 });
 
 app.listen(PORT, () => {
