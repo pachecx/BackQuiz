@@ -31,13 +31,18 @@ function findThemeById(themeId: string): QuizTheme | undefined {
   return quizData.find((theme) => theme.id === themeId);
 }
 
-function getSelectedQuestions(theme: QuizTheme, questionIds?: string[]): QuizQuestionItem[] {
+function getSelectedQuestions(
+  theme: QuizTheme,
+  questionIds?: string[],
+): QuizQuestionItem[] {
   if (!questionIds || questionIds.length === 0) {
     return theme.questions;
   }
 
   return questionIds
-    .map((questionId) => theme.questions.find((question) => question.id === questionId))
+    .map((questionId) =>
+      theme.questions.find((question) => question.id === questionId),
+    )
     .filter((question): question is QuizQuestionItem => question !== undefined);
 }
 
@@ -51,7 +56,9 @@ export function getThemeSummaries(): ThemeSummary[] {
   }));
 }
 
-export function getThemeQuestions(themeId: string): ThemeQuestionsResponse | undefined {
+export function getThemeQuestions(
+  themeId: string,
+): ThemeQuestionsResponse | undefined {
   const theme = findThemeById(themeId);
 
   if (!theme) {
@@ -100,7 +107,6 @@ export function submitQuiz(payload: SubmitQuizPayload): SubmitQuizResponse {
 
   const score = results.filter((result) => result.isCorrect).length;
   const totalQuestions = selectedQuestions.length;
-
   return {
     status: "success",
     data: {
@@ -108,7 +114,8 @@ export function submitQuiz(payload: SubmitQuizPayload): SubmitQuizResponse {
       quizTitle: theme.title,
       totalQuestions,
       score,
-      percentage: totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0,
+      percentage:
+        totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0,
       results,
     },
   };
